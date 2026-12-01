@@ -71,7 +71,6 @@
                     <img src="https://lh3.googleusercontent.com/d/1RK4xgKJOUnvhTyLE5zBZ_kh1P7fIqriR" alt="Thiflah Sa'diyah Alma Sholihah" class="profile-photo">
                     <div class="profile-badges">
                         <span class="mini-badge gold"><i class="fa-solid fa-certificate"></i> Patent EC002026058674</span>
-                        <span class="mini-badge blue"><i class="fa-solid fa-shield-halved"></i> HCIA-Security 1000/1000</span>
                         <span class="mini-badge green"><i class="fa-solid fa-award"></i> Huawei ICT 3rd Winner</span>
                     </div>
                 </div>
@@ -307,7 +306,7 @@
                     <div class="bento-top-row">
                         <div class="bento-icon emerald"><i class="fa-solid fa-robot"></i></div>
                         <button type="button" class="code-preview-btn emerald-btn" id="openLineFollowerModal">
-                            <i class="fa-solid fa-microchip"></i> PID Code &amp; Track Log
+                            <i class="fa-solid fa-photo-film"></i> Photo &amp; Video Preview
                         </button>
                     </div>
                     <span class="bento-kicker">Autonomous Robotics &amp; Analog/PID Control • Telkom University (2023)</span>
@@ -814,15 +813,15 @@
         </div>
     </div>
 
-    <!-- Pop-Up Line Follower Viewer (Digital PID Code & Analog Logbook Summary) -->
+    <!-- Pop-Up Line Follower Media Viewer (Photo & Video Only — No Code) -->
     <div class="modal-backdrop" id="lineFollowerModal" aria-hidden="true">
         <div class="modal-dialog code-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="lineFollowerModalTitle">
             <button type="button" class="modal-close" id="closeLineFollowerModal" aria-label="Close">
                 <i class="fa-solid fa-xmark"></i>
             </button>
             <span class="eyebrow light">Telkom University • D3 Computer Technology</span>
-            <h3 id="lineFollowerModalTitle">Line Follower — Digital PID &amp; Analog Modules</h3>
-            <p class="modal-sub" id="lineFollowerTabDesc">Digital PID controller (8-channel ADC calibration, Serial/Bluetooth commands &amp; PID motor control) alongside Analog Line Follower module notes.</p>
+            <h3 id="lineFollowerModalTitle">Line Follower — Photo &amp; Video Documentation</h3>
+            <p class="modal-sub" id="lineFollowerTabDesc">Photo &amp; video documentation of the Digital Line Follower (PID + Bluetooth).</p>
 
             <div class="code-version-tabs">
                 <button type="button" class="code-ver-btn lf-tab-btn active" data-lf="digital">Digital Line Follower (PID + Bluetooth)</button>
@@ -830,18 +829,33 @@
             </div>
 
             <div id="lfDigitalView">
-                <pre class="code-modal-pre"><code id="lineFollowerCodeBlock"></code></pre>
+                <div class="spec-modal-grid">
+                    <div class="spec-box">
+                        <strong>Photo Documentation</strong>
+                        <img src="line-follower-digital.png" alt="Line Follower Digital PID + Bluetooth" style="width:100%;max-height:260px;object-fit:cover;border-radius:8px;margin-top:8px;">
+                    </div>
+                    <div class="spec-box">
+                        <strong>Video Documentation</strong>
+                        <video id="videoDigital" controls playsinline preload="metadata" style="width:100%;max-height:260px;border-radius:8px;margin-top:8px;background:#090d16;">
+                            <source src="line-follower-digital.mp4" type="video/mp4">
+                            Browser Anda tidak mendukung pemutar video HTML5.
+                        </video>
+                    </div>
+                </div>
             </div>
 
             <div id="lfAnalogView" style="display:none;">
                 <div class="spec-modal-grid">
                     <div class="spec-box">
-                        <strong>Hardware</strong>
-                        <p>Photodiodes + white LEDs &amp; 1kΩ/330Ω resistors, LM324 comparator with 50kΩ VR &amp; red/yellow LEDs + 560Ω resistors, and dual TIP41A/TIP41C motor driver PCBs.</p>
+                        <strong>Photo Documentation</strong>
+                        <img src="line-follower-analog.jpg" alt="Line Follower Analog Comparator" style="width:100%;max-height:260px;object-fit:cover;border-radius:8px;margin-top:8px;">
                     </div>
                     <div class="spec-box">
-                        <strong>Field Test Evaluation</strong>
-                        <p>Tested on white-and-black track; noted insufficient track lighting during the manual run and documented hardware/sensor calibration findings.</p>
+                        <strong>Video Documentation</strong>
+                        <video id="videoAnalog" controls playsinline preload="metadata" style="width:100%;max-height:260px;border-radius:8px;margin-top:8px;background:#090d16;">
+                            <source src="line-follower-analog.mp4" type="video/mp4">
+                            Browser Anda tidak mendukung pemutar video HTML5.
+                        </video>
                     </div>
                 </div>
             </div>
@@ -1013,69 +1027,7 @@
                 }
             };
 
-            // 2. Line Follower Digital Code
-            const lineFollowerDigitalCode = `// Define pin numbers
-int errsum_max = 1000; 
-int errsum_min = -1000;
-int kiriMaju = 6;      // MOTOR KIRI MAJU
-int kiriMundur = 5;    // MOTOR KIRI MUNDUR
-int kananMaju = 9;     // MOTOR KANAN MAJU
-int kananMundur = 10;  // MOTOR KANAN MUNDUR
-int pinSwLeftUp = 3;
-int pinSwLeftDown = 2;
-int pinSwRightUp = 11;
-int pinSwRightDown = 12;
-int ledLeft = 7;
-int ledMid = 13;
-int ledRight = 8;
-String state;
-String start = "Stop";
-String kalibrasi = "Stop";
-int BluetoothData;
-char buff[100];
-int counter = 0;
-
-// Sensitivity thresholds
-int peka = 900;
-
-// Sensor arrays
-int adc_sensor[8], sendat[8], pekax[8],
-    sensorMax[8] = {0, 0, 0, 0, 0, 0, 0, 0},
-    sensorMin[8] = {1023, 1023, 1023, 1023, 1023, 1023, 1023, 1023},
-    robotSpeedRight, robotSpeedLeft,
-    robotSpeed = 200,  // SPEED RANGE 0-255
-    kp = 20,           // KP
-    kd = 10,           // KD
-    ki = 0,            // KI
-    lastError = 0,
-    error = 0,
-    x,
-    rate,
-    sensorBit,
-    maxpwm = 250,
-    t;
-int errsum = 0;
-
-void follow_line() {
-  readSensor();
-  pv();
-
-  rate = error - lastError;
-  lastError = error;
-  errsum += error;
-
-  if (errsum > errsum_max) errsum = errsum_max;
-  if (errsum < errsum_min) errsum = errsum_min;
-
-  int moveControl = (kp * error) + (rate * kd) + (ki * errsum);
-
-  robotSpeedRight = robotSpeed - moveControl;
-  robotSpeedLeft = robotSpeed + moveControl;
-
-  setMotor(robotSpeedLeft, robotSpeedRight);
-}`;
-
-            // 3. SIBUKU Code Versions & Sample Output
+            // 2. SIBUKU Code Versions & Sample Output
             const sibukuCodes = {
                 v2: `#include <iostream>
 #include <ctime>
@@ -1450,17 +1402,15 @@ ALTER TABLE Pengurus_Kost ADD
 -- ('A,B,C' / 'B,C') belum tersedia di tabel parent kamar_kost (Foreign Key constraint).`
             };
 
-            const lineFollowerCodeBlock = document.getElementById('lineFollowerCodeBlock');
             const sibukuCodeBlock = document.getElementById('sibukuCodeBlock');
             const sibukuVersionDesc = document.getElementById('sibukuVersionDesc');
             const colorCodeBlock = document.getElementById('colorCodeBlock');
             const neiraCodeBlock = document.getElementById('neiraCodeBlock');
-            if (lineFollowerCodeBlock) lineFollowerCodeBlock.textContent = lineFollowerDigitalCode;
             if (sibukuCodeBlock) sibukuCodeBlock.textContent = sibukuCodes.v2;
             if (colorCodeBlock) colorCodeBlock.textContent = colorDetectionCode;
             if (neiraCodeBlock) neiraCodeBlock.textContent = neiraQueries.ddl;
 
-            // 4. Production-Accurate SIPEKA Telemetry Simulator
+            // 3. Production-Accurate SIPEKA Telemetry Simulator
             const earSlider = document.getElementById('earSlider');
             const marSlider = document.getElementById('marSlider');
             const tiltSlider = document.getElementById('tiltSlider');
@@ -1633,7 +1583,7 @@ ALTER TABLE Pengurus_Kost ADD
                 });
             }
 
-            // 5. Modals Logic
+            // 4. Modals Logic
             const talkModal = document.getElementById('talkModal');
             const modalTitle = document.getElementById('modalTitle');
             const modalEmailBtn = document.getElementById('modalEmailBtn');
@@ -1668,6 +1618,7 @@ ALTER TABLE Pengurus_Kost ADD
                     if (m) {
                         m.classList.remove('open');
                         m.setAttribute('aria-hidden', 'true');
+                        m.querySelectorAll('video').forEach(v => v.pause());
                     }
                 });
                 document.body.style.overflow = '';
@@ -1681,7 +1632,7 @@ ALTER TABLE Pengurus_Kost ADD
                 }
             });
 
-            // 6. Global Click Delegation
+            // 5. Global Click Delegation
             document.addEventListener('click', function (e) {
                 const toggleBtn = e.target.closest('#mobileToggle');
                 if (toggleBtn) {
@@ -1746,14 +1697,19 @@ ALTER TABLE Pengurus_Kost ADD
                     const digView = document.getElementById('lfDigitalView');
                     const anaView = document.getElementById('lfAnalogView');
                     const descEl = document.getElementById('lineFollowerTabDesc');
+                    const vidDig = document.getElementById('videoDigital');
+                    const vidAna = document.getElementById('videoAnalog');
+
                     if (lfMode === 'digital') {
                         if (digView) digView.style.display = 'block';
                         if (anaView) anaView.style.display = 'none';
-                        if (descEl) descEl.textContent = 'Digital PID controller (8-channel ADC calibration, Serial/Bluetooth commands & PID motor control) alongside Analog Line Follower module notes.';
+                        if (vidAna) vidAna.pause();
+                        if (descEl) descEl.textContent = 'Photo & video documentation of the Digital Line Follower (PID + Bluetooth).';
                     } else {
                         if (digView) digView.style.display = 'none';
                         if (anaView) anaView.style.display = 'block';
-                        if (descEl) descEl.textContent = 'Line Follower : Photodioda, Comparator LM324, Driver Motor TIP41A/C & evaluasi lintasan.';
+                        if (vidDig) vidDig.pause();
+                        if (descEl) descEl.textContent = 'Photo & video documentation of the Analog Line Follower (LM324 Comparator).';
                     }
                     return;
                 }
